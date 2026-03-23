@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <meta charset="UTF-8">
+    <title>On-Call Dashboard</title>
+
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap" rel="stylesheet">
+
+    <style>
+        body {
+            margin: 0;
+            font-family: 'Inter', sans-serif;
+            background: #0f172a;
+            color: white;
+        }
+
+        .layout {
+            display: flex;
+            height: 100vh;
+        }
+
+        /* 左侧导航 */
+        .sidebar {
+            width: 220px;
+            background: #020617;
+            border-right: 1px solid #1e293b;
+            padding: 20px;
+        }
+
+        .logo {
+            font-size: 20px;
+            font-weight: bold;
+            margin-bottom: 30px;
+        }
+
+        .nav-item {
+            padding: 12px;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .nav-item:hover {
+            background: #1e293b;
+        }
+
+        .active {
+            background: #6366f1;
+        }
+
+        /* 右侧 */
+        .main {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .header {
+            height: 60px;
+            border-bottom: 1px solid #1e293b;
+            display: flex;
+            align-items: center;
+            padding: 0 20px;
+            font-size: 18px;
+        }
+
+        iframe {
+            flex: 1;
+            border: none;
+            background: white;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="layout">
+
+    <!-- 左侧 -->
+    <div class="sidebar">
+        <div class="logo">🚑 On-Call</div>
+
+        <div class="nav-item active" onclick="loadPage('/v1', this)">🔍 V1 搜索</div>
+        <div class="nav-item" onclick="loadPage('/v2', this)">🧠 V2 语义</div>
+        <div class="nav-item" onclick="loadPage('/v3', this)">🤖 V3 Agent</div>
+    </div>
+
+    <!-- 右侧 -->
+    <div class="main">
+        <div class="header" id="title">V1 搜索引擎</div>
+        <iframe id="frame" src="/v1"></iframe>
+    </div>
+
+</div>
+
+<script>
+    function loadPage(path, el) {
+        document.getElementById("frame").src = path;
+
+        // 更新标题
+        if (path === "/v1") {
+            title.innerText = "🔍 V1 关键词搜索";
+        } else if (path === "/v2") {
+            title.innerText = "🧠 V2 语义搜索";
+        } else {
+            title.innerText = "🤖 V3 On-Call Agent";
+        }
+
+        // 高亮
+        document.querySelectorAll(".nav-item").forEach(i => i.classList.remove("active"));
+        el.classList.add("active");
+    }
+</script>
+
+</body>
+</html>

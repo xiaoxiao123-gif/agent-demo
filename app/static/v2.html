@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <meta charset="UTF-8">
+    <title>Semantic Search</title>
+
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap" rel="stylesheet">
+
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #0f172a, #1e293b);
+            color: white;
+            margin: 0;
+        }
+
+        .container {
+            width: 800px;
+            margin: 80px auto;
+        }
+
+        h1 {
+            text-align: center;
+            font-size: 34px;
+            margin-bottom: 10px;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #94a3b8;
+            margin-bottom: 30px;
+        }
+
+        .search-box {
+            display: flex;
+            background: #1e293b;
+            border-radius: 999px;
+            overflow: hidden;
+            border: 1px solid #334155;
+        }
+
+        input {
+            flex: 1;
+            padding: 14px 20px;
+            border: none;
+            outline: none;
+            background: transparent;
+            color: white;
+        }
+
+        button {
+            background: #22c55e;
+            border: none;
+            padding: 0 25px;
+            color: white;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #16a34a;
+        }
+
+        .results {
+            margin-top: 30px;
+        }
+
+        .card {
+            background: #1e293b;
+            border: 1px solid #334155;
+            border-radius: 12px;
+            padding: 18px;
+            margin-bottom: 15px;
+        }
+
+        .title {
+            font-size: 18px;
+            font-weight: 600;
+            color: #38bdf8;
+        }
+
+        .snippet {
+            margin-top: 8px;
+            color: #cbd5f5;
+        }
+
+        .meta {
+            margin-top: 10px;
+        }
+
+        .bar {
+            height: 6px;
+            background: #334155;
+            border-radius: 6px;
+            overflow: hidden;
+            margin-top: 5px;
+        }
+
+        .fill {
+            height: 100%;
+            background: #22c55e;
+        }
+
+        .score-text {
+            font-size: 12px;
+            color: #94a3b8;
+        }
+
+        .highlight {
+            background: #facc15;
+            color: black;
+            padding: 2px 4px;
+            border-radius: 4px;
+        }
+
+        .loading, .empty {
+            text-align: center;
+            margin-top: 20px;
+            color: #94a3b8;
+        }
+
+        .ai-tag {
+            display: inline-block;
+            background: #22c55e;
+            color: black;
+            font-size: 12px;
+            padding: 2px 8px;
+            border-radius: 999px;
+            margin-left: 8px;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+    <h1>🤖 Semantic Search</h1>
+    <div class="subtitle">基于向量语义理解，而不是关键词匹配</div>
+
+    <div class="search-box">
+        <input id="query" placeholder="例如：服务内存爆了怎么办？" onkeydown="handleEnter(event)">
+        <button onclick="search()">搜索</button>
+    </div>
+
+    <div id="status"></div>
+    <div id="results" class="results"></div>
+</div>
+
+<script>
+    function handleEnter(e) {
+        if (e.key === "Enter") search();
+    }
+
+    async function search() {
+        const q = document.getElementById("query").value;
+        const resultsDiv = document.getElementById("results");
+        const status = document.getElementById("status");
+
+        if (!q.trim()) {
+            status.innerHTML = "<div class='empty'>请输入问题</div>";
+            resultsDiv.innerHTML = "";
+            return;
+        }
+
+        status.innerHTML = "<div class='loading'>🧠 AI 正在理解你的问题...</div>";
+        resultsDiv.innerHTML = "";
+
+        try {
+            const res = await fetch(`/v2/search?q=${encodeURIComponent(q)}`);
+            const data = await res.json();
+
+            status.innerHTML = "";
+
+            if (data.results.length === 0) {
+                status.innerHTML = "<div class='empty'>没有找到相关语义结果</div>";
+                return;
+            }
+
+            data.results.forEach(item => {
+                const scorePercent = Math.min(item.score * 100, 100).toFixed(1);
+
+                const card = document.createElement("div");
+                card.className = "card";
+
+                card.innerHTML = `
+                    <div class="title">
+                        ${item.title}
+                        <span class="ai-tag">AI匹配</span>
+                    </div>
+
+                    <div class="snippet">${highlight(item.snippet, data.query)}</div>
+
+                    <div class="meta">
+                        <div class="score-text">相似度: ${scorePercent}%</div>
+                        <div class="bar">
+                            <div class="fill" style="width:${scorePercent}%"></div>
+                        </div>
+                    </div>
+                `;
+
+                resultsDiv.appendChild(card);
+            });
+
+        } catch (e) {
+            status.innerHTML = "<div class='empty'>请求失败</div>";
+        }
+    }
+
+    function highlight(text, keyword) {
+        if (!keyword) return text;
+        const reg = new RegExp(`(${keyword})`, "gi");
+        return text.replace(reg, `<span class="highlight">$1</span>`);
+    }
+</script>
+
+</body>
+</html>

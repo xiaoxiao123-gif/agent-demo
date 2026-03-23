@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <meta charset="UTF-8">
+    <title>On-Call Assistant</title>
+
+    <!-- 字体 -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap" rel="stylesheet">
+
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #eef2ff, #f8fafc);
+            margin: 0;
+        }
+
+        .container {
+            width: 700px;
+            margin: 100px auto;
+            text-align: center;
+        }
+
+        h1 {
+            font-size: 36px;
+            margin-bottom: 30px;
+            color: #1e293b;
+        }
+
+        .search-box {
+            display: flex;
+            background: white;
+            border-radius: 999px;
+            box-shadow: 0 8px 30px rgba(0,0,0,0.08);
+            overflow: hidden;
+        }
+
+        input {
+            flex: 1;
+            border: none;
+            padding: 15px 20px;
+            font-size: 16px;
+            outline: none;
+        }
+
+        button {
+            background: #6366f1;
+            border: none;
+            color: white;
+            padding: 0 25px;
+            cursor: pointer;
+            font-size: 16px;
+        }
+
+        button:hover {
+            background: #4f46e5;
+        }
+
+        .results {
+            margin-top: 40px;
+            text-align: left;
+        }
+
+        .card {
+            background: white;
+            padding: 18px;
+            margin-bottom: 15px;
+            border-radius: 12px;
+            box-shadow: 0 6px 20px rgba(0,0,0,0.06);
+            transition: all 0.2s;
+        }
+
+        .card:hover {
+            transform: translateY(-3px);
+        }
+
+        .title {
+            font-size: 18px;
+            font-weight: 600;
+            color: #4f46e5;
+        }
+
+        .snippet {
+            margin-top: 8px;
+            color: #475569;
+        }
+
+        .meta {
+            margin-top: 8px;
+            font-size: 12px;
+            color: #94a3b8;
+        }
+
+        .highlight {
+            background: #fde68a;
+            padding: 2px 4px;
+            border-radius: 4px;
+        }
+
+        .loading {
+            margin-top: 20px;
+            color: #64748b;
+        }
+
+        .empty {
+            margin-top: 20px;
+            color: #94a3b8;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+    <h1>🚑 On-Call Assistant</h1>
+
+    <div class="search-box">
+        <input id="query" placeholder="搜索 SOP，比如：OOM / CDN / 故障" onkeydown="handleEnter(event)">
+        <button onclick="search()">搜索</button>
+    </div>
+
+    <div id="status"></div>
+    <div id="results" class="results"></div>
+</div>
+
+<script>
+    function handleEnter(e) {
+        if (e.key === "Enter") search();
+    }
+
+    async function search() {
+        const q = document.getElementById("query").value;
+        const resultsDiv = document.getElementById("results");
+        const status = document.getElementById("status");
+
+        if (!q.trim()) {
+            resultsDiv.innerHTML = "";
+            status.innerHTML = "<div class='empty'>请输入关键词</div>";
+            return;
+        }
+
+        status.innerHTML = "<div class='loading'>⏳ 搜索中...</div>";
+        resultsDiv.innerHTML = "";
+
+        try {
+            const res = await fetch(`/v1/search?q=${encodeURIComponent(q)}`);
+            const data = await res.json();
+
+            status.innerHTML = "";
+
+            if (data.results.length === 0) {
+                status.innerHTML = "<div class='empty'>没有找到结果</div>";
+                return;
+            }
+
+            data.results.forEach(item => {
+                const card = document.createElement("div");
+                card.className = "card";
+
+                card.innerHTML = `
+                    <div class="title">${item.title}</div>
+                    <div class="snippet">${highlight(item.snippet, data.query)}</div>
+                    <div class="meta">Score: ${item.score}</div>
+                `;
+
+                resultsDiv.appendChild(card);
+            });
+
+        } catch (e) {
+            status.innerHTML = "<div class='empty'>请求失败，请检查后端</div>";
+        }
+    }
+
+    function highlight(text, keyword) {
+        if (!keyword) return text;
+        const reg = new RegExp(`(${keyword})`, "gi");
+        return text.replace(reg, `<span class="highlight">$1</span>`);
+    }
+</script>
+
+</body>
+</html>
